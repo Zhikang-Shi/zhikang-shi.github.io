@@ -35,7 +35,7 @@ window.SITE_DATA = {
     },
     location: { en: "Nanjing / Suzhou, China", zh: "中国 · 南京 / 苏州" },
     email: "zhikangshi75@gmail.com",
-    avatar: "",
+    avatar: "assets/avatar/photo.jpg",
     links: {
       github: "https://github.com/Zhikang-Shi",
       googleScholar: "", // Paste Google Scholar profile URL / 谷歌学术主页
