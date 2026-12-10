@@ -97,8 +97,13 @@
   </main>
   <footer><div class="wrap footer-inner"><span id="credit"></span><a href="#about" id="back"></a></div></footer>
   <dialog id="lightbox" aria-labelledby="lightbox-title">
-    <div class="viewer-head"><strong id="lightbox-title"></strong><button type="button" class="icon-btn" id="close"></button></div>
+    <div class="viewer-head">
+      <strong id="lightbox-title"></strong>
+      <a class="paper-link" id="video-file" target="_blank" rel="noopener" hidden></a>
+      <button type="button" class="icon-btn" id="close" autofocus></button>
+    </div>
     <img id="zoom-image" alt="">
+    <video id="paper-video" controls playsinline preload="metadata" aria-labelledby="lightbox-title" hidden></video>
   </dialog>
   <div class="sr-only" role="status" id="announcement"></div>
   <noscript>Enable JavaScript to view the bilingual profile. 请启用 JavaScript 查看双语主页。</noscript>

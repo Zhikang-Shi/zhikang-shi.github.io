@@ -19,6 +19,8 @@
  * and citationKey. BibTeX is generated from those bibliographic fields.
  * 新缩略图放在 assets/papers/。不需要的 role 或链接可删除。标签自动进入筛选栏。
  * 英文姓名按发表顺序填写，也支持 { en, zh } 形式。BibTeX 采用英文姓名。
+ * For links.video, an .mp4 or .webm in assets/videos/ opens in the page's player.
+ * 外部视频页面（如 INHerit-SG 的 #teaser-video）作为普通链接打开。
  *
  * Optional sections / 可选栏目：honors 和 services 接受形如
  * { date: "YYYY.MM", title: { en: "...", zh: "..." } } 的条目。
@@ -82,7 +84,8 @@ window.SITE_DATA = {
         arxiv: "https://arxiv.org/abs/2611.27166",
         pdf: "https://arxiv.org/pdf/2611.27166",
         code: "https://github.com/Zhikang-Shi/Mem-X",
-        dataset: "https://huggingface.co/datasets/KangThomas/Mem-X/tree/main"
+        dataset: "https://huggingface.co/datasets/KangThomas/Mem-X/tree/main",
+        video: "assets/videos/mem-x.mp4"
       }
     },
     {

@@ -23,7 +23,7 @@
     video: ["Video", "视频"], dataset: ["Dataset", "数据集"], copy: ["Copy", "复制"],
     copyEmail: ["Copy email address", "复制电子邮箱"], copied: ["Copied!", "已复制！"],
     copyFailed: ["Select the text and copy it manually.", "请选中文字后手动复制。"],
-    close: ["Close image", "关闭图片"], enlarge: ["Enlarge figure", "放大图片"],
+    close: ["Close", "关闭"], enlarge: ["Enlarge figure", "放大图片"],
     scene: ["3D scene graph", "三维场景图"], filters: ["Filter publications by tag", "按标签筛选论文"],
     back: ["Back to top", "返回顶部"], skip: ["Skip to content", "跳到正文"],
     nav: ["Main navigation", "主导航"], dark: ["Switch to dark theme", "切换至深色模式"],
@@ -51,6 +51,7 @@
     check: '<path d="m4 12 5 5L20 6"/>', arrow: '<path d="M6 18 18 6M6 6h12v12"/>',
     up: '<path d="M12 20V4m-7 7 7-7 7 7"/>', close: '<path d="m5 5 14 14M19 5 5 19"/>',
     zoom: '<circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5M7 10h6m-3-3v6"/>',
+    play: '<path d="m7 4 13 8-13 8z"/>',
     book: '<path d="M4 4h13a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2zm0 13a2 2 0 0 1 2-2h13M8 8h7"/>',
     cap: '<path d="m2 9 10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6m4-2v7"/>',
     down: '<path d="m6 9 6 6 6-6"/>'
@@ -101,6 +102,9 @@
   archivePrefix = {arXiv}${p.links.arxiv ? `,\n  url = {${p.links.arxiv}}` : ""}
 }`;
   }
+  function videoFormat(url) {
+    return url?.split(/[?#]/, 1)[0].match(/\.(mp4|webm)$/i)?.[1].toUpperCase();
+  }
   function paperCard(p, index) {
     const title = escape(p.title);
     const names = Object.values(profile.name);
@@ -108,8 +112,12 @@
       const name = local(author);
       return names.includes(name) || names.includes(author?.en) ? `<strong class="self">${escape(local(profile.name))}</strong>` : escape(name);
     }).join(", ");
-    const links = Object.entries(p.links).filter(([, url]) => url.trim()).map(([key, url]) =>
-      `<a class="paper-link" href="${escape(url)}">${label(key)} ${icon("arrow")}</a>`).join("");
+    const links = Object.entries(p.links).filter(([, url]) => url.trim()).map(([key, url]) => {
+      if (key === "video" && videoFormat(url)) {
+        return `<a class="paper-link" href="#video=${escape(encodeURIComponent(p.citationKey))}" aria-haspopup="dialog">${icon("play")}${label(key)}</a>`;
+      }
+      return `<a class="paper-link" href="${escape(url)}">${label(key)} ${icon("arrow")}</a>`;
+    }).join("");
     return `<article class="paper">
       <button class="teaser" type="button" data-zoom="${index}" aria-label="${label("enlarge")} · ${title}">
         <img src="${escape(p.teaser)}" alt="${label("figure")} · ${title}" loading="lazy"><span>${icon("zoom")}</span>
@@ -220,6 +228,53 @@
     renderTheme();
   };
   systemTheme.addEventListener("change", renderTheme);
+  const viewer = $("lightbox");
+  const video = $("paper-video");
+  const videoFile = $("video-file");
+  const image = $("zoom-image");
+  let videoHash = "";
+
+  function syncVideoHash() {
+    const hash = window.location.hash;
+    const key = hash.startsWith("#video=") && new URLSearchParams(hash.slice(1)).get("video");
+    const paper = data.publications.find(p => p.citationKey === key);
+    const format = videoFormat(paper?.links.video);
+    if (!format) {
+      if (viewer.open && !video.hidden) viewer.close();
+      return;
+    }
+    if (filter && !paper.tags.includes(filter)) {
+      filter = "";
+      renderPapers();
+    }
+    $("publications").scrollIntoView({ behavior: "instant" });
+    $("lightbox-title").textContent = paper.title;
+    image.hidden = true;
+    videoHash = hash;
+    video.src = paper.links.video;
+    video.hidden = false;
+    videoFile.href = paper.links.video;
+    videoFile.textContent = format;
+    videoFile.hidden = false;
+    if (!viewer.open) viewer.showModal();
+  }
+
+  function resetVideo() {
+    if (video.hidden) return;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.hidden = true;
+    videoFile.hidden = true;
+    image.hidden = false;
+    if (window.location.hash === videoHash) {
+      history.replaceState(history.state, "", "#publications");
+    }
+    videoHash = "";
+  }
+  viewer.addEventListener("close", () => {
+    if (!viewer.open) resetVideo();
+  });
   document.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
@@ -232,16 +287,17 @@
     }
     if (button.hasAttribute("data-zoom")) {
       const paper = data.publications[button.dataset.zoom];
+      resetVideo();
       $("lightbox-title").textContent = paper.title;
-      $("zoom-image").src = paper.teaser;
-      $("zoom-image").alt = label("figure") + " · " + paper.title;
-      $("lightbox").showModal();
+      image.src = paper.teaser;
+      image.alt = label("figure") + " · " + paper.title;
+      viewer.showModal();
     }
   });
-  $("close").onclick = () => $("lightbox").close();
-  $("lightbox").onclick = event => {
-    const rect = $("lightbox").getBoundingClientRect();
-    if (event.target === $("lightbox") && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) $("lightbox").close();
+  $("close").onclick = () => viewer.close();
+  viewer.onclick = event => {
+    const rect = viewer.getBoundingClientRect();
+    if (event.target === viewer && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) viewer.close();
   };
   let frame = 0;
   function scheduleNav() {
@@ -251,4 +307,6 @@
   window.addEventListener("resize", scheduleNav);
   render();
   setupAvatar();
+  window.addEventListener("hashchange", syncVideoHash);
+  syncVideoHash();
 })();
